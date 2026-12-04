@@ -15,32 +15,42 @@ jobs:
       contents: read
 
     steps:
-      - name: Checkout code
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22.x'
+          cache: 'npm'
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
 
-      - name: Build React application
+      - name: Build Vite application
         run: npm run build
 
-      - name: Upload React build
+      - name: Verify build output
+        run: |
+          if [ ! -d "dist" ]; then
+            echo "Error: dist folder not found!"
+            exit 1
+          fi
+          ls -la dist
+
+      - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
           name: react-build
           path: dist/
+          if-no-files-found: error
 
   deploy:
     runs-on: ubuntu-latest
     needs: build
 
     steps:
-      - name: Download React build
+      - name: Download build artifact
         uses: actions/download-artifact@v4
         with:
           name: react-build
@@ -49,6 +59,6 @@ jobs:
       - name: Deploy to Azure Web App
         uses: azure/webapps-deploy@v3
         with:
-          app-name: capstoneui
+          app-name: 'capstoneui'
           publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
-          package: dist/
+          package: 'dist/'
